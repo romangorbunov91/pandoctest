@@ -1,0 +1,12 @@
+from: markdown+mark        # enables ==highlight==
+to: pdf
+pdf-engine: typst
+include-before-body:
+  - templates/style.typ
+variables:
+  papersize: a4
+  mainfont: Liberation Serif
+  fontsize: 14pt
+  linestretch: 1.5
+  page-numbering: "1"
+  margin: { left: 3cm, right: 1.5cm, top: 2cm, bottom: 2cm }

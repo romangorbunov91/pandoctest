@@ -1,0 +1,28 @@
+name: Build PDFs
+on:
+  push: { branches: [main] }
+  pull_request:
+
+jobs:
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: r-lib/actions/setup-pandoc@v2
+        with: { pandoc-version: latest }
+      - uses: typst-community/setup-typst@v5
+      - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+      - name: Release PDFs
+        run: |
+          mkdir -p pdf
+          for f in documents/*.md; do
+            pandoc "$f" -o "pdf/$(basename "${f%.md}").pdf" --defaults=build.yaml
+          done
+      - name: Draft PDFs (PRs only)
+        if: github.event_name == 'pull_request'
+        run: |
+          for f in documents/*.md; do
+            pandoc "$f" -o "pdf/$(basename "${f%.md}")-draft.pdf" --defaults=build.yaml -B templates/draft.typ
+          done
+      - uses: actions/upload-artifact@v7
+        with: { name: pdfs, path: pdf/ }

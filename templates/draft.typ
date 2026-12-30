@@ -1,0 +1,1 @@
+#set-margin-note-defaults(hidden: false, stroke: red)
