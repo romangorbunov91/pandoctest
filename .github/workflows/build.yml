@@ -5,6 +5,8 @@ on:
 
 jobs:
   pdf:
+    permissions:
+      contents: write        # allow creating releases
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,5 +26,12 @@ jobs:
           for f in documents/*.md; do
             pandoc "$f" -o "pdf/$(basename "${f%.md}")-draft.pdf" --defaults=build.yaml -B templates/draft.typ
           done
+      - name: Publish release PDFs
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest pdf/*.pdf --title "Latest PDFs" --notes "Auto-built from main"
       - uses: actions/upload-artifact@v7
         with: { name: pdfs, path: pdf/ }
