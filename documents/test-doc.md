@@ -19,3 +19,4 @@ The rehearsal is on Friday.`#margin-note[Is Friday confirmed?]`{=typst}
 
 - Sound check
 - Projector test
+Release added.
