@@ -5,33 +5,43 @@ on:
 
 jobs:
   pdf:
-    permissions:
-      contents: write        # allow creating releases
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }        # full history needed for the count
       - uses: r-lib/actions/setup-pandoc@v2
         with: { pandoc-version: latest }
       - uses: typst-community/setup-typst@v5
       - run: sudo apt-get update && sudo apt-get install -y fonts-liberation
+
       - name: Release PDFs
         run: |
           mkdir -p pdf
+          VERSION="v0.0.$(git rev-list --count HEAD)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           for f in documents/*.md; do
-            pandoc "$f" -o "pdf/$(basename "${f%.md}").pdf" --defaults=build.yaml
+            pandoc "$f" -o "pdf/$(basename "${f%.md}").pdf" --defaults=build.yaml \
+              --pdf-engine-opt=--input=version="$VERSION"
           done
+
       - name: Draft PDFs (PRs only)
         if: github.event_name == 'pull_request'
         run: |
           for f in documents/*.md; do
-            pandoc "$f" -o "pdf/$(basename "${f%.md}")-draft.pdf" --defaults=build.yaml -B templates/draft.typ
+            pandoc "$f" -o "pdf/$(basename "${f%.md}")-draft.pdf" --defaults=build.yaml -B templates/draft.typ \
+              --pdf-engine-opt=--input=version="$VERSION-draft"
           done
+
       - name: Publish release PDFs
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest pdf/*.pdf --title "Latest PDFs" --notes "Auto-built from main"
+          gh release create latest pdf/*.pdf --title "$VERSION" \
+            --notes "Built from commit $(git rev-parse --short HEAD)"
+
       - uses: actions/upload-artifact@v7
         with: { name: pdfs, path: pdf/ }
